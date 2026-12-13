@@ -1,0 +1,4 @@
+# Pi · 2026-12-13T17:51:48+01:00
+node_modules/
+*.tgz
+.DS_Store

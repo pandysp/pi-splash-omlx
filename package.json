@@ -1,0 +1,42 @@
+{
+  "name": "pi-splash-omlx",
+  "version": "0.1.0",
+  "description": "Use local Qwen4 Dealign with DFlash2 in Pi through oMLX-managed Splash on Apple Silicon",
+  "license": "MIT",
+  "author": "Andreas Spannagel",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pandysp/pi-splash-omlx.git"
+  },
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "omlx",
+    "splash",
+    "qwen4",
+    "apple-silicon"
+  ],
+  "files": [
+    "index.ts",
+    "server.ts"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "^26.0.0",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "check": "tsc --noEmit --strict --skipLibCheck --target es2023 --module nodenext --allowImportingTsExtensions --types node index.ts",
+    "test": "node --test test/*.test.mjs"
+  }
+}
