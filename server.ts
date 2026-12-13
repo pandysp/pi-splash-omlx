@@ -67,6 +67,11 @@ export async function status(signal?: AbortSignal): Promise<Entry> {
 	return entry;
 }
 
+// Pi · 2026-12-13T19:07:56+01:00: use the same readiness check for status and inference.
+export function hasRequiredContext(entry: Entry) {
+	return Number.isSafeInteger(entry.max_context_window) && entry.max_context_window >= contextWindow;
+}
+
 export async function start(signal?: AbortSignal) {
 	const limit = deadline(signal);
 	let entry = await status(limit);
@@ -81,7 +86,7 @@ export async function start(signal?: AbortSignal) {
 		if (!entry.loaded) throw new Error("oMLX returned without loading Qwen4.");
 	}
 	// Pi · 2026-12-13T17:55:20+01:00: a reduced context must not prevent status or unload.
-	if (!Number.isSafeInteger(entry.max_context_window) || entry.max_context_window < contextWindow) {
+	if (!hasRequiredContext(entry)) {
 		throw new Error(`oMLX must provide ${contextWindow} context tokens. Check the model settings and available memory.`);
 	}
 }

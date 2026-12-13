@@ -1,4 +1,4 @@
-<!-- Pi · 2026-12-13T17:54:25+01:00 -->
+<!-- Pi · 2026-12-13T19:07:56+01:00 -->
 # pi-splash-omlx
 
 Use Qwen4 Dealign with [Pi](https://pi.dev) on Apple Silicon. Pi sends chat and tool requests to a local [oMLX](https://github.com/jundot/omlx) service. oMLX starts [Splash](https://github.com/incoai/splash) for inference and unloads the model when idle. No wrapper, bundled weights or cloud endpoint.
@@ -10,7 +10,7 @@ This extension targets **one specific model and machine profile**, not every oML
 With the [local server configured](#server-setup) and running:
 
 ```sh
-pi install npm:pi-splash-omlx@0.1.0
+pi install npm:pi-splash-omlx@0.1.1
 pi --model splash/qwen4-35b-a3b-dealign-q4 --thinking low
 ```
 
@@ -49,16 +49,16 @@ Reference profile: M4 Max, 128 GiB unified memory, Pi 1.10.0, oMLX 0.8.6rc2 and 
 
    Target SHA-256: `a7254fdeb94baa5f4f89c28f4c818b27c8042d0fde027da1795ff01ed7f2b42a`. The [Dealign license](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF/blob/0f8c3565aecedec3d233f20a5bd5ffb1f7b4fa1a/LICENSE) restricts third-party hosting. The MIT license covers the extension, not model weights or inference engines.
 
-3. **Fresh oMLX install only:** from a checkout of [this repository](https://github.com/pandysp/pi-splash-omlx), review [configure.mjs](https://github.com/pandysp/pi-splash-omlx/blob/main/configure.mjs) and run:
+3. **Fresh oMLX install only:** from the [v0.1.1 checkout](https://github.com/pandysp/pi-splash-omlx/tree/v0.1.1), review [configure.mjs](https://github.com/pandysp/pi-splash-omlx/blob/v0.1.1/configure.mjs) and run:
 
    ```sh
    node configure.mjs
    brew services start omlx
    ```
 
-   The script refuses an existing `~/.omlx` directory. It is not an npm install hook. For an existing installation, merge the relevant settings yourself instead. Bind oMLX to `127.0.0.1:18434`; use model ID `Qwen4-35B-A3B-Q4_K_M`, alias `qwen4-35b-a3b-dealign-q4`, external engine `splash`, and context and output limits of 524288. If the service requires a key, set `PI_SPLASH_API_KEY` for Pi. The service must allow model management as well as inference.
+   The script refuses an existing `~/.omlx` directory. For a fresh install it reads the entire GGUF once and checks the SHA-256 above before writing settings. It is not an npm install hook; upgrading the extension does not recheck existing weights. For an existing installation, merge the relevant settings yourself instead. Bind oMLX to `127.0.0.1:18434`; use model ID `Qwen4-35B-A3B-Q4_K_M`, alias `qwen4-35b-a3b-dealign-q4`, external engine `splash`, and context and output limits of 524288. If the service requires a key, set `PI_SPLASH_API_KEY` for Pi. The service must allow model management as well as inference.
 
-4. Verify `brew services info omlx` and `/splash status`. If a model loads with less context than advertised, free memory in oMLX before retrying. Pi uses the available context when sizing the reply, including reasoning. To compact above 448K with 64K recent tokens, merge this into Pi’s `settings.json`:
+4. Verify `brew services info omlx` and `/splash status`. If status shows **Insufficient context**, unload Qwen when idle, free memory in oMLX and load Qwen again. Inference requires at least 512K; status and unload still work with a smaller window. Pi uses the available context when sizing the reply, including reasoning. To compact above 448K with 64K recent tokens, merge this into Pi’s `settings.json`:
 
    ```json
    {

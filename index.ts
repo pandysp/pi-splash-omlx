@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createProvider, lazyStream } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/compat";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { apiKey, contextWindow, endpoint, model, start, status, stop, log } from "./server.ts";
+import { apiKey, contextWindow, endpoint, hasRequiredContext, log, model, start, status, stop } from "./server.ts";
 
 const label = "Dealign Qwen4 35B A3B Q4 + DFlash2";
 
@@ -65,9 +65,13 @@ export default function splash(pi: ExtensionAPI) {
 			let action = args.trim();
 			if (!action || action === "status") {
 				const server = await status(ctx.signal);
-				const state = server.is_loading ? "Loading" : server.loaded ? "Ready" : "Unloaded";
-				// Pi · 2026-12-13T17:55:20+01:00: show the effective window when oMLX reduces it.
-				const title = `Splash via oMLX · ${state} · ${label} · ${server.max_context_window / 1024}K`;
+				// Pi · 2026-12-13T19:07:56+01:00: oMLX can load a model with less context than Pi needs.
+				const size = Number.isSafeInteger(server.max_context_window)
+					? `${server.max_context_window / 1024}K` : "Unknown window";
+				let state = "Unloaded";
+				if (server.is_loading) state = "Loading";
+				else if (server.loaded) state = hasRequiredContext(server) ? "Ready" : `Insufficient context (need ${contextWindow / 1024}K)`;
+				const title = `Splash via oMLX · ${state} · ${label} · ${size}`;
 				if (action || !ctx.hasUI) return ctx.ui.notify(title, "info");
 				const choices = new Map([
 					["Use Dealign Qwen4", "use"],

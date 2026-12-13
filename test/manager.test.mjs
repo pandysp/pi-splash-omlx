@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import http from "node:http";
 import { once } from "node:events";
+import splash from "../index.ts";
 import { contextWindow, endpoint, model, start, status, stop } from "../server.ts";
 
 const loaded = {
@@ -58,6 +59,27 @@ test("a reduced window blocks generation, not unloading the model", async t => {
 	await assert.rejects(start(), /context/);
 	await stop();
 	assert.ok(calls.includes("POST /v1/models/Qwen4-35B-A3B-Q4_K_M/unload"));
+});
+
+// Pi · 2026-12-13T19:07:00+01:00
+test("/splash status reports reduced context instead of promising readiness", async t => {
+	const calls = await manager(t, [{ ...loaded, max_context_window: 32768 }], [loaded], [idle]);
+	let handler;
+	splash({
+		registerProvider() {}, on() {},
+		registerCommand(name, command) {
+			assert.equal(name, "splash");
+			handler = command.handler;
+		},
+	});
+	const messages = [];
+	const ctx = { ui: { notify: text => messages.push(text) } };
+	for (let i = 0; i < 3; i++) await handler("status", ctx);
+	assert.match(messages[0], /Insufficient context.*32K/);
+	assert.doesNotMatch(messages[0], /Ready/);
+	assert.match(messages[1], /Ready.*512K/);
+	assert.match(messages[2], /Unloaded/);
+	assert.ok(calls.every(c => c === "GET /v1/models/status"));
 });
 
 test("busy models cannot be stopped; explicit stop unloads only Qwen", async t => {

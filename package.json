@@ -1,6 +1,6 @@
 {
   "name": "pi-splash-omlx",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use local Qwen4 Dealign with DFlash2 in Pi through oMLX-managed Splash on Apple Silicon",
   "license": "MIT",
   "author": "Andreas Spannagel",

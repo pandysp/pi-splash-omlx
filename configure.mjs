@@ -1,5 +1,6 @@
 // Pi · 2026-12-13T17:51:48+01:00
-import { accessSync, constants, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { accessSync, constants, createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -9,10 +10,21 @@ const models = join(homedir(), ".pi/splash/models");
 const id = "Qwen4-35B-A3B-Q4_K_M";
 const draft = join(models, "dflash2");
 const splash = "/opt/homebrew/bin/splash";
-accessSync(splash, constants.X_OK);
-for (const path of [join(models, "dealign-q4", id + ".gguf"), join(draft, "config.json"), join(draft, "model.safetensors")]) {
-	accessSync(path, constants.R_OK);
+if (existsSync(home)) throw new Error(`Refusing to overwrite ${home}. See the README for existing installations.`);
+accessSync(join(draft, "config.json"), constants.R_OK);
+accessSync(join(draft, "model.safetensors"), constants.R_OK);
+
+// Pi · 2026-12-13T19:07:30+01:00: oMLX derives the model ID from the filename, not the weights.
+const target = join(models, "dealign-q4", id + ".gguf");
+const expected = "a7254fdeb94baa5f4f89c28f4c818b27c8042d0fde027da1795ff01ed7f2b42a";
+console.log("Verifying Dealign GGUF SHA-256…");
+const hash = createHash("sha256");
+for await (const chunk of createReadStream(target, { highWaterMark: 4 * 1024 * 1024 })) hash.update(chunk);
+const actual = hash.digest("hex");
+if (actual !== expected) {
+	throw new Error(`Dealign GGUF SHA-256 mismatch for ${target}: expected ${expected}, got ${actual}.`);
 }
+accessSync(splash, constants.X_OK);
 
 const settings = {
 	server: { host: "127.0.0.1", port: 18434 },
