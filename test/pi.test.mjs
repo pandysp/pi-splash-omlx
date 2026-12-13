@@ -19,7 +19,7 @@ async function pi(t, ...args) {
 	const run = promisify(execFile)("pi", [
 		"--offline", "--agent-dir", join(cwd, "agent"), "--no-session",
 		"-ne", "-ns", "-nc", "-np", "-e", extension, ...args,
-	], { cwd, timeout: 240_000 });
+	], { cwd, timeout: 720_000 }); // Pi · 2026-12-13T17:57:44+01:00: allow a full manager cold start.
 	// Pi reads piped stdin until EOF, even with an explicit -p prompt.
 	run.child.stdin.end();
 	const { stdout } = await run;

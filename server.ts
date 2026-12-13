@@ -1,4 +1,5 @@
 // Pi · 2026-12-13T17:52:29+01:00
+import http from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -21,31 +22,37 @@ interface Entry {
 	max_context_window: number;
 }
 
+// Pi · 2026-12-13T17:57:44+01:00: /load blocks through warm-up. Splash allows 600s;
+// fetch would time out waiting for response headers after 300s even with a longer signal.
 async function request(path: string, signal: AbortSignal, method = "GET") {
 	signal.throwIfAborted();
-	let response;
-	try {
-		response = await fetch(endpoint + path, {
-			method, signal, redirect: "error", headers: { Authorization: "Bearer " + apiKey() },
-		});
-	} catch (error) {
-		signal.throwIfAborted();
-		throw new Error(`Cannot reach oMLX at ${endpoint}. Check brew services info omlx.`, { cause: error });
+	const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
+		const req = http.request(endpoint + path, {
+			method, signal, headers: { Authorization: "Bearer " + apiKey() },
+		}, resolve);
+		req.on("error", error => reject(signal.aborted ? signal.reason :
+			new Error(`Cannot reach oMLX at ${endpoint}. Check brew services info omlx.`, { cause: error })));
+		req.end();
+	});
+	const code = response.statusCode!;
+	if (code < 200 || code >= 300) {
+		response.resume();
+		const hint = code === 401 ? "Check PI_SPLASH_API_KEY." : "Check the oMLX dashboard and Splash log.";
+		throw new Error(`oMLX ${path}: HTTP ${code}. ${hint}`);
 	}
-	if (!response.ok) {
-		const hint = response.status === 401 ? "Check PI_SPLASH_API_KEY." : "Check the oMLX dashboard and Splash log.";
-		throw new Error(`oMLX ${path}: HTTP ${response.status}. ${hint}`);
-	}
-	return response.json();
+	let body = "";
+	for await (const chunk of response.setEncoding("utf8")) body += chunk;
+	return JSON.parse(body);
 }
 
-function deadline(signal?: AbortSignal, ms = 180_000) {
+function deadline(signal?: AbortSignal, ms = 630_000) {
 	const timeout = AbortSignal.timeout(ms);
 	return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
 export async function status(signal?: AbortSignal): Promise<Entry> {
 	const data = await request("/v1/models/status", deadline(signal, 10_000));
+	if (!Array.isArray(data?.models)) throw new Error("Unsupported oMLX model status response.");
 	const matches = (data.models as Entry[]).filter(m => m.model_alias === model || m.id === model);
 	const entry = matches[0];
 	if (matches.length !== 1 || entry.id !== id || entry.model_alias !== model) {
