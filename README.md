@@ -1,4 +1,4 @@
-<!-- Pi · 2026-12-13T19:07:56+01:00 -->
+<!-- Pi · 2026-12-28T04:38:14+01:00 -->
 # pi-splash-omlx
 
 Use Qwen4 Dealign with [Pi](https://pi.dev) on Apple Silicon. Pi sends chat and tool requests to a local [oMLX](https://github.com/jundot/omlx) service. oMLX starts [Splash](https://github.com/incoai/splash) for inference and unloads the model when idle. No wrapper, bundled weights or cloud endpoint.
@@ -10,7 +10,7 @@ This extension targets **one specific model and machine profile**, not every oML
 With the [local server configured](#server-setup) and running:
 
 ```sh
-pi install npm:pi-splash-omlx@0.1.1
+pi install npm:pi-splash-omlx
 pi --model splash/qwen4-35b-a3b-dealign-q4 --thinking low
 ```
 
@@ -29,7 +29,7 @@ Prefer idle unload on a shared machine. Stop checks for busy or queued requests 
 
 ## Server setup
 
-Reference profile: M4 Max, 128 GiB unified memory, Pi 1.10.0, oMLX 0.8.6rc2 and Splash 1.8.1. This profile allows 88 GiB for Splash, eight clients, int8 KV, bf16 activations, strict thinking, automatic embedding and expert placement, one hour idle, and 32 GiB of persistent cache per model with no daily write limit. Protect those caches like your prompts. Do not copy the memory settings to a low-memory Mac.
+Reference profile: M4 Max, 128 GiB unified memory, Pi 1.12.0, oMLX 0.8.9 and Splash 1.9.2. This profile allows 88 GiB for Splash, eight clients, int8 KV, bf16 activations, strict thinking, automatic embedding and expert placement, one hour idle, and 32 GiB of persistent cache per model with no daily write limit. Protect those caches like your prompts. Do not copy the memory settings to a low-memory Mac.
 
 1. Install the two engines. oMLX's custom MLX kernels aren't required for the external Splash backend.
 
@@ -49,7 +49,7 @@ Reference profile: M4 Max, 128 GiB unified memory, Pi 1.10.0, oMLX 0.8.6rc2 and 
 
    Target SHA-256: `a7254fdeb94baa5f4f89c28f4c818b27c8042d0fde027da1795ff01ed7f2b42a`. The [Dealign license](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF/blob/0f8c3565aecedec3d233f20a5bd5ffb1f7b4fa1a/LICENSE) restricts third-party hosting. The MIT license covers the extension, not model weights or inference engines.
 
-3. **Fresh oMLX install only:** from the [v0.1.1 checkout](https://github.com/pandysp/pi-splash-omlx/tree/v0.1.1), review [configure.mjs](https://github.com/pandysp/pi-splash-omlx/blob/v0.1.1/configure.mjs) and run:
+3. **Fresh oMLX install only:** from a checkout of [this repository](https://github.com/pandysp/pi-splash-omlx), review [configure.mjs](https://github.com/pandysp/pi-splash-omlx/blob/main/configure.mjs) and run:
 
    ```sh
    node configure.mjs
