@@ -66,7 +66,8 @@ test("/splash status reports reduced context instead of promising readiness", as
 	const calls = await manager(t, [{ ...loaded, max_context_window: 32768 }], [loaded], [idle]);
 	let handler;
 	splash({
-		registerProvider() {}, on() {},
+		// Pi · 2026-12-28T04:49:34+01:00: no on(), so bringing back load-on-select fails here.
+		registerProvider() {},
 		registerCommand(name, command) {
 			assert.equal(name, "splash");
 			handler = command.handler;

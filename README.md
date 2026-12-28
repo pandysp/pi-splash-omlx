@@ -1,4 +1,4 @@
-<!-- Pi · 2026-12-28T04:38:14+01:00 -->
+<!-- Pi · 2026-12-28T04:49:34+01:00 -->
 # pi-splash-omlx
 
 Use Qwen4 Dealign with [Pi](https://pi.dev) on Apple Silicon. Pi sends chat and tool requests to a local [oMLX](https://github.com/jundot/omlx) service. oMLX starts [Splash](https://github.com/incoai/splash) for inference and unloads the model when idle. No wrapper, bundled weights or cloud endpoint.
@@ -14,7 +14,7 @@ pi install npm:pi-splash-omlx
 pi --model splash/qwen4-35b-a3b-dealign-q4 --thinking low
 ```
 
-In an existing Pi session run `/reload`, then `/splash use`. Remove any other package registering the same provider or command first. Model discovery does not start inference. Selecting Qwen or sending the first request loads it.
+In an existing Pi session run `/reload`, then `/splash use`. Remove any other package registering the same provider or command first. Neither model discovery nor picking Qwen in `/model` loads it. Your first message does, which usually takes a few seconds longer. To load it ahead of time, run `/splash use` or `/splash start`.
 
 | Command | Effect |
 | --- | --- |

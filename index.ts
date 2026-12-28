@@ -29,7 +29,7 @@ export default function splash(pi: ExtensionAPI) {
 				supportsDeveloperRole: false, supportsMidConvoSystemMessages: true,
 			},
 		}],
-		// Check on every request too: CLI, restored sessions and restart after /splash stop.
+		// Pi · 2026-12-28T04:49:34+01:00: load on the first message, not on selection, so browsing models never holds memory.
 		api: {
 			stream: (m, context, options) => lazyStream(m, async () => {
 				await start(options?.signal);
@@ -45,19 +45,6 @@ export default function splash(pi: ExtensionAPI) {
 			}, undefined, options?.signal),
 		},
 	}));
-
-	pi.on("model_select", async (event, ctx) => {
-		if (event.model.provider !== "splash") return;
-		ctx.ui.setStatus("splash", "Loading Qwen4 via oMLX…");
-		try {
-			await start(ctx.signal);
-		} catch (error) {
-			if (!ctx.hasUI) throw error;
-			ctx.ui.notify(error instanceof Error ? error.message : String(error), "error");
-		} finally {
-			ctx.ui.setStatus("splash", undefined);
-		}
-	});
 
 	pi.registerCommand("splash", {
 		description: `${label} via oMLX · use, status, start, stop, log`,
