@@ -1,17 +1,11 @@
 // Pi · 2026-12-13T17:52:29+01:00
 import http from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
 
-export const model = "qwen4-35b-a3b-dealign-q4";
+export const model = "mistral-5-nano-heretic";
 export const contextWindow = 524288;
 export const endpoint = "http://127.0.0.1:18434";
 export const apiKey = () => process.env.PI_SPLASH_API_KEY || "local";
-
-// oMLX advertises the alias for completions, but management takes the GGUF's ID.
-const id = "Qwen4-35B-A3B-Q4_K_M";
-export const log = join(homedir(), ".omlx/logs/splash/omlx--Qwen4-35B-A3B-Q4_K_M-e4407969.log");
 
 interface Entry {
 	id: string;
@@ -53,16 +47,15 @@ function deadline(signal?: AbortSignal, ms = 630_000) {
 export async function status(signal?: AbortSignal): Promise<Entry> {
 	const data = await request("/v1/models/status", deadline(signal, 10_000));
 	if (!Array.isArray(data?.models)) throw new Error("Unsupported oMLX model status response.");
-	const matches = (data.models as Entry[]).filter(m => m.model_alias === model || m.id === model);
+	// The alias picks the model; its folder name, the ID that load and unload need, can be anything.
+	const matches = (data.models as Entry[]).filter(m => m.model_alias === model);
 	const entry = matches[0];
-	if (matches.length !== 1 || entry.id !== id || entry.model_alias !== model) {
-		throw new Error(`Expected exactly one oMLX model ${id} with alias ${model}.`);
-	}
+	if (matches.length !== 1) throw new Error(`Expected exactly one oMLX model with alias ${model}, found ${matches.length}.`);
 	if (typeof entry.loaded !== "boolean" || typeof entry.is_loading !== "boolean") {
 		throw new Error("Unsupported oMLX model status response.");
 	}
 	if (entry.loaded && entry.external_engine !== "splash") {
-		throw new Error(`${id} did not load with Splash. Check external_engine in oMLX.`);
+		throw new Error(`${entry.id} did not load with Splash. Check external_engine in oMLX.`);
 	}
 	return entry;
 }
@@ -81,9 +74,9 @@ export async function start(signal?: AbortSignal) {
 		entry = await status(limit);
 	}
 	if (!entry.loaded) {
-		await request(`/v1/models/${id}/load`, limit, "POST");
+		await request(`/v1/models/${entry.id}/load`, limit, "POST");
 		entry = await status(limit);
-		if (!entry.loaded) throw new Error("oMLX returned without loading Qwen4.");
+		if (!entry.loaded) throw new Error("oMLX returned without loading Heretic.");
 	}
 	// Pi · 2026-12-13T17:55:20+01:00: a reduced context must not prevent status or unload.
 	if (!hasRequiredContext(entry)) {
@@ -94,13 +87,13 @@ export async function start(signal?: AbortSignal) {
 export async function stop(signal?: AbortSignal) {
 	const limit = deadline(signal, 60_000);
 	const entry = await status(limit);
-	if (entry.is_loading) throw new Error("Qwen4 is still loading.");
+	if (entry.is_loading) throw new Error("Heretic is still loading.");
 	if (!entry.loaded) return;
 	// Manual unload can abort other clients. oMLX exposes only a pool-wide busy check.
 	const pool = await request("/api/status", limit);
 	if (pool.active_requests !== 0 || pool.waiting_requests !== 0) {
-		throw new Error("oMLX is busy. Wait until requests finish before unloading Qwen4.");
+		throw new Error("oMLX is busy. Wait until requests finish before unloading Heretic.");
 	}
-	await request(`/v1/models/${id}/unload`, limit, "POST");
+	await request(`/v1/models/${entry.id}/unload`, limit, "POST");
 	while ((await status(limit)).loaded) await delay(250, undefined, { signal: limit });
 }

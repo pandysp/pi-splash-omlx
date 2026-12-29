@@ -7,7 +7,7 @@ import splash from "../index.ts";
 import { contextWindow, endpoint, model, start, status, stop } from "../server.ts";
 
 const loaded = {
-	id: "Qwen4-35B-A3B-Q4_K_M", model_alias: model, external_engine: "splash",
+	id: "NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp", model_alias: model, external_engine: "splash",
 	max_context_window: contextWindow, max_tokens: contextWindow, loaded: true, is_loading: false,
 };
 const idle = { ...loaded, loaded: false, external_engine: null };
@@ -49,7 +49,7 @@ test("wrong alias, wrong engine, and an ambiguous alias fail before inference", 
 test("load uses the canonical id and rechecks the effective window", async t => {
 	const calls = await manager(t, [idle], {}, [{ ...loaded, max_context_window: 32768 }]);
 	await assert.rejects(start(), /context/);
-	assert.deepEqual(calls, ["GET /v1/models/status", "POST /v1/models/Qwen4-35B-A3B-Q4_K_M/load", "GET /v1/models/status"]);
+	assert.deepEqual(calls, ["GET /v1/models/status", "POST /v1/models/NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp/load", "GET /v1/models/status"]);
 });
 
 // Pi · 2026-12-13T17:55:05+01:00
@@ -58,7 +58,7 @@ test("a reduced window blocks generation, not unloading the model", async t => {
 	const calls = await manager(t, [small], [small], { active_requests: 0, waiting_requests: 0 }, {}, [idle]);
 	await assert.rejects(start(), /context/);
 	await stop();
-	assert.ok(calls.includes("POST /v1/models/Qwen4-35B-A3B-Q4_K_M/unload"));
+	assert.ok(calls.includes("POST /v1/models/NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp/unload"));
 });
 
 // Pi · 2026-12-13T19:07:00+01:00
@@ -83,12 +83,12 @@ test("/splash status reports reduced context instead of promising readiness", as
 	assert.ok(calls.every(c => c === "GET /v1/models/status"));
 });
 
-test("busy models cannot be stopped; explicit stop unloads only Qwen", async t => {
+test("busy models cannot be stopped; explicit stop unloads only Heretic", async t => {
 	const calls = await manager(t, [loaded], { active_requests: 1, waiting_requests: 0 },
 		[loaded], { active_requests: 0, waiting_requests: 0 }, new Response("{}", { status: 202 }), [idle]);
 	await assert.rejects(stop(), /busy/);
 	await stop();
-	assert.deepEqual(calls.filter(c => c.startsWith("POST")), ["POST /v1/models/Qwen4-35B-A3B-Q4_K_M/unload"]);
+	assert.deepEqual(calls.filter(c => c.startsWith("POST")), ["POST /v1/models/NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp/unload"]);
 });
 
 test("a loaded engine needs no POST; cancellation and HTTP errors reach Pi", async t => {

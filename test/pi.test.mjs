@@ -29,7 +29,7 @@ async function pi(t, ...args) {
 }
 
 // Pi · 2026-12-28T04:49:59+01:00: switch models like /model does, without sending a message.
-// Start on another model: Pi reports no change when Qwen is already selected.
+// Start on another model: Pi reports no change when Heretic is already selected.
 async function select(t) {
 	const cwd = mkdtempSync(join(tmpdir(), "pi-splash-"));
 	const child = spawn("pi", ["--offline", "--agent-dir", join(cwd, "agent"), "--no-session",
@@ -54,18 +54,18 @@ async function select(t) {
 		await delay(2_000);
 		return;
 	}
-	assert.fail("Pi exited before selecting Qwen");
+	assert.fail("Pi exited before selecting Heretic");
 }
 
-test("Pi discovers the text-only model without needing oMLX", async t => {
+test("Pi discovers the model without needing oMLX", async t => {
 	const { stdout } = await pi(t, "--list-models", "splash");
-	assert.match(stdout, /splash\s+qwen4-35b-a3b-dealign-q4\s+524\.3K\s+524\.3K\s+yes\s+no/);
+	assert.match(stdout, /splash\s+mistral-5-nano-heretic\s+524\.3K\s+131\.1K\s+yes\s+yes/);
 });
 
-test("real Pi loads Qwen on the first message, not on selection, and wakes it after unloading", {
+test("real Pi loads Heretic on the first message, not on selection, and wakes it after unloading", {
 	skip: process.env.PI_SPLASH_LIVE !== "1",
 }, async t => {
-	const ask = async (thinking = "off") => {
+	const ask = async (thinking = "high") => {
 		const { stdout, token } = await pi(t, "--model", "splash/" + model, "--mode", "json",
 			"--tools", "read", "--thinking", thinking, "-p", "Use read on proof.txt and return only its contents.");
 		const events = stdout.trim().split("\n").map(line => JSON.parse(line));

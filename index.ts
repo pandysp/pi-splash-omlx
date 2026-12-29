@@ -1,11 +1,14 @@
 // Pi · 2026-12-13T17:52:29+01:00
 import { execFileSync } from "node:child_process";
+import { globSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { createProvider, lazyStream } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/compat";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { apiKey, contextWindow, endpoint, hasRequiredContext, log, model, start, status, stop } from "./server.ts";
+import { apiKey, contextWindow, endpoint, hasRequiredContext, model, start, status, stop } from "./server.ts";
 
-const label = "Dealign Qwen4 35B A3B Q4 + DFlash2";
+const label = "Mistral 5 Nano Heretic";
 
 export default function splash(pi: ExtensionAPI) {
 	const api = openAICompletionsApi();
@@ -16,15 +19,12 @@ export default function splash(pi: ExtensionAPI) {
 		models: [{
 			id: model, name: label, provider: "splash",
 			api: "openai-completions", baseUrl: endpoint + "/v1",
-			contextWindow, maxTokens: contextWindow, input: ["text"],
-			reasoning: true, thinkingLevelMap: { off: "none", minimal: null, medium: null, xhigh: "xhigh" },
+			contextWindow, maxTokens: 131072, input: ["text", "image"],
+			// Mistral 5 cannot turn reasoning off; Splash treats that as low.
+			reasoning: true, thinkingLevelMap: { off: null, minimal: null, medium: null, max: "max" },
 			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-			samplingParams: { temperature: 1, top_p: 0.95, top_k: 20 },
-			samplingParamsByThinkingLevel: {
-				off: { temperature: 0.7, top_p: 0.8, presence_penalty: 1.5 },
-			},
+			samplingParams: { temperature: 1, top_p: 1, min_p: 0.005 },
 			compat: {
-				thinkingTokenBudgetField: "thinking_budget",
 				thinkingFormat: "openai", supportsReasoningEffort: true,
 				supportsDeveloperRole: false, supportsMidConvoSystemMessages: true,
 			},
@@ -37,11 +37,7 @@ export default function splash(pi: ExtensionAPI) {
 			}, undefined, options?.signal),
 			streamSimple: (m, context, options) => lazyStream(m, async () => {
 				await start(options?.signal);
-				return api.streamSimple(m, context, {
-					...options,
-					// Pi uses high for xhigh budgets and reserves answer space after fitting the context.
-					thinkingBudgets: { low: m.maxTokens, high: m.maxTokens, ...options?.thinkingBudgets },
-				});
+				return api.streamSimple(m, context, options);
 			}, undefined, options?.signal),
 		},
 	}));
@@ -61,8 +57,8 @@ export default function splash(pi: ExtensionAPI) {
 				const title = `Splash via oMLX · ${state} · ${label} · ${size}`;
 				if (action || !ctx.hasUI) return ctx.ui.notify(title, "info");
 				const choices = new Map([
-					["Use Dealign Qwen4", "use"],
-					server.loaded ? ["Unload shared Qwen4", "stop"] : ["Load Qwen4", "start"],
+					["Use Heretic", "use"],
+					server.loaded ? ["Unload Heretic for everyone", "stop"] : ["Load Heretic", "start"],
 					["View Splash log", "log"],
 				]);
 				const selection = await ctx.ui.select(title, [...choices.keys()]);
@@ -71,10 +67,10 @@ export default function splash(pi: ExtensionAPI) {
 			}
 			switch (action) {
 				case "use": {
-					const qwen = ctx.modelRegistry.find("splash", model);
-					if (!qwen) throw new Error(`Cannot find ${label}`);
+					const heretic = ctx.modelRegistry.find("splash", model);
+					if (!heretic) throw new Error(`Cannot find ${label}`);
 					await start(ctx.signal);
-					if (!await pi.setModel(qwen)) throw new Error(`Cannot select ${label}`);
+					if (!await pi.setModel(heretic)) throw new Error(`Cannot select ${label}`);
 					ctx.ui.notify(`${label} is ready`, "info");
 					break;
 				}
@@ -84,11 +80,16 @@ export default function splash(pi: ExtensionAPI) {
 					break;
 				case "stop":
 					await stop(ctx.signal);
-					ctx.ui.notify("Qwen4 unloaded · oMLX still running", "info");
+					ctx.ui.notify("Heretic unloaded · oMLX still running", "info");
 					break;
-				case "log":
+				case "log": {
+					// Splash names the log after the model folder and a hash.
+					const { id } = await status(ctx.signal);
+					const [log] = globSync(join(homedir(), `.omlx/logs/splash/omlx--${id}-*.log`));
+					if (!log) throw new Error(`No Splash log for ${id} yet. Load it first.`);
 					ctx.ui.notify(log + "\n" + execFileSync("/usr/bin/tail", ["-n", "15", log], { encoding: "utf8" }), "info");
 					break;
+				}
 				default:
 					throw new Error("Usage: /splash [use|status|start|stop|log]");
 			}
